@@ -29,7 +29,7 @@ This project is a lightweight, command-line tool written in C designed to manipu
     * **Clipping Protection:** When a scaled sample value exceeds the maximum value for the bit depth (e.g., $32,767$ for 16-bit signed audio), the program **must clamp** the value to the maximum possible value instead of allowing integer overflow (which causes severe distortion).
     * **Factor Validation:** The program must reject and report an error if the user attempts to use a non-positive scale factor (i.e., less than or equal to 0).
 
-### 3. Linear Fades (Fade-In / Fade-Out)
+### 3. Linear Fades (Fade-In / Fade-Out) (OPTIONAL)
 
 * **Description:**
     The user can apply a smooth linear transition effect. **Fade-In** starts the audio silently and increases to full volume; **Fade-Out** decreases the audio from full volume to silence. Both require a specified duration.
