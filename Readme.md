@@ -154,29 +154,6 @@ bash# 1. Extract a segment
 # 3. Add fade out
 ./wavmod -f out -d 2.0 segment_loud.wav final.wav
 
-Error Handling
-The program includes comprehensive error handling for:
-Input Validation
-
-✅ Non-positive volume factors
-✅ Negative time values
-✅ Inverted time ranges (start ≥ end)
-✅ Invalid fade types
-✅ Negative fade durations
-
-File Operations
-
-✅ Non-existent input files
-✅ Corrupted or invalid WAV files
-✅ Missing RIFF/WAVE/fmt/data chunks
-✅ Write failures (disk full)
-
-Merge Operations
-
-✅ Format mismatches (sample rate, channels, bit depth)
-✅ Insufficient input files (< 2)
-✅ Incompatible audio formats
-
 All errors return non-zero exit codes and print descriptive error messages to stderr.
 
 Project Structure
