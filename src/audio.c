@@ -7,12 +7,15 @@
 
 /**
  * Reads a WAV file and allocates memory for samples.
- * Includes validation for RIFF/WAVE format.
+ * Includes validation for RIFF/WAVE format and handles non-standard headers.
  */
 AudioFile *load_wav(const char *filename)
 {
 	FILE *fp;
 	AudioFile *audio;
+	char chunk_id[4];
+	uint32_t chunk_size;
+	long data_pos;
 
 	if ((fp = fopen(filename, "rb")) == NULL) {
 		fprintf(stderr, "error: cannot open %s\n", filename);
@@ -25,7 +28,10 @@ AudioFile *load_wav(const char *filename)
 		return NULL;
 	}
 
-	if (fread(&audio->header, sizeof(WavHeader), 1, fp) != 1) {
+	/* Read RIFF header */
+	if (fread(&audio->header.chunk_id, 4, 1, fp) != 1 ||
+	    fread(&audio->header.chunk_size, 4, 1, fp) != 1 ||
+	    fread(&audio->header.format, 4, 1, fp) != 1) {
 		fprintf(stderr, "error: invalid header in %s\n", filename);
 		free(audio);
 		fclose(fp);
@@ -41,20 +47,78 @@ AudioFile *load_wav(const char *filename)
 		return NULL;
 	}
 
-	/* VALIDATION: Check for 'fmt ' subchunk */
-	if (strncmp(audio->header.subchunk1_id, "fmt ", 4) != 0) {
-		fprintf(stderr, "error: %s missing fmt subchunk\n", filename);
-		free(audio);
-		fclose(fp);
-		return NULL;
+	/* Find and read fmt chunk */
+	while (1) {
+		if (fread(chunk_id, 4, 1, fp) != 1) {
+			fprintf(stderr, "error: %s missing fmt subchunk\n", filename);
+			free(audio);
+			fclose(fp);
+			return NULL;
+		}
+
+		if (fread(&chunk_size, 4, 1, fp) != 1) {
+			fprintf(stderr, "error: invalid chunk in %s\n", filename);
+			free(audio);
+			fclose(fp);
+			return NULL;
+		}
+
+		if (strncmp(chunk_id, "fmt ", 4) == 0) {
+			/* Found fmt chunk */
+			memcpy(audio->header.subchunk1_id, chunk_id, 4);
+			audio->header.subchunk1_size = chunk_size;
+
+			/* Read fmt chunk data */
+			if (fread(&audio->header.audio_format, 2, 1, fp) != 1 ||
+			    fread(&audio->header.num_channels, 2, 1, fp) != 1 ||
+			    fread(&audio->header.sample_rate, 4, 1, fp) != 1 ||
+			    fread(&audio->header.byte_rate, 4, 1, fp) != 1 ||
+			    fread(&audio->header.block_align, 2, 1, fp) != 1 ||
+			    fread(&audio->header.bits_per_sample, 2, 1, fp) != 1) {
+				fprintf(stderr, "error: invalid fmt chunk in %s\n", filename);
+				free(audio);
+				fclose(fp);
+				return NULL;
+			}
+
+			/* Skip any extra bytes in fmt chunk */
+			if (chunk_size > 16) {
+				fseek(fp, chunk_size - 16, SEEK_CUR);
+			}
+			break;
+		} else {
+			/* Skip this chunk */
+			fseek(fp, chunk_size, SEEK_CUR);
+		}
 	}
 
-	/* FIX #1: VALIDATION: Check for 'data' subchunk */
-	if (strncmp(audio->header.subchunk2_id, "data", 4) != 0) {
-		fprintf(stderr, "error: %s missing data subchunk\n", filename);
-		free(audio);
-		fclose(fp);
-		return NULL;
+	/* Find and read data chunk */
+	while (1) {
+		data_pos = ftell(fp);
+
+		if (fread(chunk_id, 4, 1, fp) != 1) {
+			fprintf(stderr, "error: %s missing data subchunk\n", filename);
+			free(audio);
+			fclose(fp);
+			return NULL;
+		}
+
+		if (fread(&chunk_size, 4, 1, fp) != 1) {
+			fprintf(stderr, "error: invalid chunk in %s\n", filename);
+			free(audio);
+			fclose(fp);
+			return NULL;
+		}
+
+		if (strncmp(chunk_id, "data", 4) == 0) {
+			/* Found data chunk */
+			memcpy(audio->header.subchunk2_id, chunk_id, 4);
+			audio->header.subchunk2_size = chunk_size;
+			break;
+		} else {
+			/* Skip this chunk */
+			fseek(fp, chunk_size, SEEK_CUR);
+		}
 	}
 
 	audio->sample_count = audio->header.subchunk2_size / sizeof(int16_t);
@@ -85,7 +149,6 @@ AudioFile *load_wav(const char *filename)
 
 /**
  * Writes the AudioFile to disk.
- * FIX #2: Added error checking for fwrite operations
  */
 void save_wav(const char *filename, AudioFile *audio)
 {
@@ -176,7 +239,6 @@ void op_trim(AudioFile *audio, float start, float end)
 
 /**
  * Applies linear fade in or out.
- * FIX #3: Added validation for fade type
  */
 void op_fade(AudioFile *audio, const char *type, float duration)
 {
@@ -209,7 +271,6 @@ void op_fade(AudioFile *audio, const char *type, float duration)
 
 /**
  * Concatenates multiple WAV files with strict validation.
- * FIX #4: Added error message for malloc failure
  */
 AudioFile *op_merge(char **filenames, int count)
 {
