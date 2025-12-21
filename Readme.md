@@ -60,6 +60,7 @@ This project is a lightweight, command-line tool written in C designed to manipu
 
 - GCC
 - Make
+- Valgrind
 
 ## Build Instructions
 
@@ -71,7 +72,7 @@ cd project-name
 
 2. Build the project:
 ```bash
-make
+make all
 ```
 
 3. Run tests:
@@ -80,7 +81,59 @@ make test
 ```
 
 ## Usage Examples
+	
+### To see usage: 
+```bash
+./wavmod
+```
 
 ```bash
-./program_name [arguments]
+Wavmod: wavmod - WAV Manipulation Tool
+Usage:
+  ./wavmod -v <factor> <in> <out>            : Adjust volume
+  ./wavmod -t -s <start> -e <end> <in> <out> : Trim segment
+  ./wavmod -f <in|out> -d <dur> <in> <out>   : Apply fade
+  ./wavmod -m <in1> <in2> ... <out>          : Merge files
 ```
+
+
+### Volume Adjustment:
+```bash
+./wavmod -v 6 absolute.wav 2.wav
+```
+
+```bash
+Operation Successful
+```
+
+
+### Trim segment:
+```bash
+./wavmod -t -s 2 -e 4 absolute.wav 3.wav
+```
+
+```bash
+Operation Successful 
+```
+
+### Fade in/out: 
+```bash
+./wavmod -f in -d 6 absolute.wav 4.wav
+```
+
+```bash
+Operation Successful 
+```
+
+### Merging files: 
+```bash
+./wavmod -m absolute.wav 2.wav 3.wav 4.wav output.wav
+```
+```bash
+Operation Successful 
+```
+
+### Codestyle
+I used a K&R codestyle while writing this project, for the reference I used following website:  https://www.cas.mcmaster.ca/~carette/SE3M04/2004/slides/CCodingStyle.html 
+
+
