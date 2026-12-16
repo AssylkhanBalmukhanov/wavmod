@@ -1,4 +1,3 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/c-Tbil6P)
 # Magnum Opus
 
 This project is a lightweight, command-line tool written in C designed to manipulate uncompressed .wav audio files. Users interact with the program via a terminal interface, passing arguments to perform non-destructive editing tasks such as trimming, volume scaling, fading, and file concatenation.
